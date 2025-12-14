@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="fas fa-search me-2"></i>Plagiarism Checker</h3>
+            </div>
+            <div class="card-body">
+                <p class="lead">Check your paper for potential plagiarism against other papers in your collection.</p>
+                
+                <form method="GET" action="{{ url_for('plagiarism') }}" class="mb-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-auto">
+                            <label for="paper_id" class="form-label">Select a paper to check:</label>
+                        </div>
+                        <div class="col-md-6">
+                            <select name="paper_id" id="paper_id" class="form-select" required>
+                                <option value="">Choose a paper...</option>
+                                {% for paper in papers %}
+                                    {% if paper.content and paper.content|length >= 100 %}
+                                        <option value="{{ paper.id }}" {% if selected_paper_id == paper.id %}selected{% endif %}>
+                                            {{ paper.title }}
+                                        </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-2"></i>Check for Plagiarism
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                
+                {% if selected_paper_id and similarity_results %}
+                    <div class="plagiarism-results mt-4">
+                        <h5>Similarity Analysis Results</h5>
+                        {% for result in similarity_results %}
+                            <div class="card mb-3">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span>Compared with: <strong>{{ result.paper_title }}</strong></span>
+                                    <span class="badge {% if result.similarity > 0.7 %}bg-danger{% elif result.similarity > 0.3 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                        {{ "%.1f"|format(result.similarity * 100) }}% Similar
+                                    </span>
+                                </div>
+                                {% if result.similarity > 0.3 %}
+                                <div class="card-body">
+                                    <div class="alert {% if result.similarity > 0.7 %}alert-danger{% elif result.similarity > 0.5 %}alert-warning{% else %}alert-info{% endif %}">
+                                        <i class="fas {% if result.similarity > 0.7 %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} me-2"></i>
+                                        {% if result.similarity > 0.7 %}
+                                            High similarity detected! This paper shows significant overlap.
+                                        {% elif result.similarity > 0.5 %}
+                                            Moderate similarity found. Consider reviewing the content.
+                                        {% else %}
+                                            Some similar elements found, but within acceptable limits.
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+
+                        <div class="mt-4">
+                            <h6>Similarity Scale:</h6>
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-danger me-2">Above 70%</span>
+                                    <span>High risk of plagiarism</span>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-warning text-dark me-2">30% - 70%</span>
+                                    <span>Moderate similarity</span>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-success me-2">Below 30%</span>
+                                    <span>Low similarity</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% elif not selected_paper_id %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-hand-point-up fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Select a paper above to check for plagiarism.</p>
+                    </div>
+                {% elif papers|length < 2 %}
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Upload at least 2 papers with sufficient text content to enable similarity analysis.</p>
+                    <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Upload Papers
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                    <p class="text-muted">Unable to perform similarity analysis. Ensure your papers have sufficient text content.</p>
+                    <p class="text-muted small">PDFs should be text-based (not scanned images) and contain at least 100 characters of text.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if papers|length >= 2 %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-list me-2"></i>Your Papers</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Title</th>
+                                <th>Content Length</th>
+                                <th>Upload Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for paper in papers %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ paper.title }}</td>
+                                <td>
+                                    {% if paper.content %}
+                                        {{ paper.content|length }} chars
+                                    {% else %}
+                                        <span class="text-danger">No content extracted</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ paper.created_at[:10] }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.similarity-legend {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}
+
+.high-similarity {
+    background: #ff6b6b;
+    color: white;
+}
+
+.medium-similarity {
+    background: #ffd166;
+    color: #333;
+}
+
+.low-similarity {
+    background: #06d6a0;
+    color: white;
+}
+
+.diagonal {
+    background: #e9ecef;
+    color: #6c757d;
+    font-weight: bold;
+}
+
+.similarity-cell {
+    font-weight: 600;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.similarity-cell:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 5px rgba(0,0,0,0.2);
+}
+</style>
+{% endblock %}

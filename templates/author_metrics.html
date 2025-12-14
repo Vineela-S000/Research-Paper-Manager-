@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="metrics-container">
+        <h1>📚 Real-Time Author Citation & H-Index Finder</h1>
+
+        <div>
+            <input type="text" id="authorName" placeholder="Enter any Author Name (e.g. Andrew Ng)">
+            <button onclick="fetchAuthor()">Search</button>
+        </div>
+
+        <div id="output"></div>
+    </div>
+</div>
+
+<style>
+    .metrics-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 70vh;
+        margin: 0;
+    }
+    
+    input {
+        padding: 10px;
+        width: 320px;
+        border: 2px solid #1f3c88;
+        border-radius: 10px;
+        font-size: 16px;
+        outline: none;
+    }
+
+    button {
+        margin-left: 8px;
+        padding: 10px 18px;
+        background: #1f3c88;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+
+    button:hover {
+        background: #162e6e;
+    }
+
+    .card {
+        margin-top: 30px;
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        text-align: center;
+        max-width: 400px;
+        width: 100%;
+    }
+
+    .error {
+        color: red;
+        margin-top: 20px;
+    }
+
+    .loading {
+        color: #555;
+        margin-top: 20px;
+    }
+</style>
+
+<script>
+    async function fetchAuthor() {
+        const name = document.getElementById("authorName").value.trim();
+        const outputDiv = document.getElementById("output");
+
+        if (!name) {
+            outputDiv.innerHTML = "<p class='error'>⚠️ Please enter an author name.</p>";
+            return;
+        }
+
+        outputDiv.innerHTML = "<p class='loading'>⏳ Fetching real-time data...</p>";
+
+        try {
+            const apiURL = `https://api.semanticscholar.org/graph/v1/author/search?query=${encodeURIComponent(name)}&fields=name,hIndex,citationCount,paperCount,url`;
+
+            const response = await fetch(apiURL);
+            const data = await response.json();
+
+            if (data.data && data.data.length > 0) {
+                const author = data.data[0];
+
+                outputDiv.innerHTML = `
+                    <div class="card">
+                        <h2>${author.name}</h2>
+                        <p><strong>🧾 Citations:</strong> ${author.citationCount}</p>
+                        <p><strong>📊 H-Index:</strong> ${author.hIndex}</p>
+                        <p><strong>📚 Total Papers:</strong> ${author.paperCount}</p>
+                        <a href="${author.url}" target="_blank" class="btn btn-primary">🔗 View Author on Semantic Scholar</a>
+                    </div>
+                `;
+            } else {
+                outputDiv.innerHTML = "<p class='error'>❌ Author not found. Try another name.</p>";
+            }
+        } catch (error) {
+            outputDiv.innerHTML = "<p class='error'>⚠️ Unable to fetch data. Check your connection or API availability.</p>";
+            console.error(error);
+        }
+    }
+</script>
+{% endblock %}

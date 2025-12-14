@@ -1,0 +1,13 @@
+Flask
+PyPDF2
+python-docx
+scikit-learn
+numpy
+googletrans==4.0.0-rc1
+gtts
+pygame
+mutagen
+requests
+pillow
+pytesseract
+pdf2image

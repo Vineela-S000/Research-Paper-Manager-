@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">Edit Paper: {{ paper.title }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input type="text" name="title" class="form-control" value="{{ paper.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Authors</label>
+                        <input type="text" name="authors" class="form-control" value="{{ paper.authors or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Publication Date</label>
+                        <input type="text" name="publication_date" class="form-control" value="{{ paper.publication_date or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Content</label>
+                        <textarea name="content" class="form-control" rows="12">{{ paper.content or '' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a href="{{ url_for('view_paper', paper_id=paper.id) }}" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
